@@ -1306,6 +1306,15 @@ class TransformerConfig(ModelParallelConfig):
         if self.num_query_groups is None:
             self.num_query_groups = self.num_attention_heads
 
+        # num_query_groups == 0 is a sentinel meaning "same as num_attention_heads" and is used
+        # by minimal test configs (num_attention_heads defaults to 0), so only enforce the
+        # grouped-query-attention divisibility requirement when it is positive.
+        if self.num_query_groups > 0 and self.num_attention_heads % self.num_query_groups != 0:
+            raise ValueError(
+                f"num_attention_heads ({self.num_attention_heads}) must be a multiple of "
+                f"num_query_groups ({self.num_query_groups})."
+            )
+
         if (
             self.num_query_groups % self.tensor_model_parallel_size != 0
             and self.tensor_model_parallel_size % self.num_query_groups != 0
