@@ -555,6 +555,12 @@ class StorageResizeBasedBucketAllocator(TemporaryBucketAllocator):
         free a temporary bucket.
         """
         if bucket_id in self.buckets:
+            # Record the consuming stream before freeing to prevent
+            # use-after-free when overlapped param gather uses a dedicated
+            # stream (see issue #5788). Without record_stream, the CUDA
+            # caching allocator may recycle the memory before kernels on
+            # the compute stream finish reading from it.
+            self.buckets[bucket_id].data.record_stream(torch.cuda.current_stream())
             _free_storage(self.buckets[bucket_id].data)
 
 
