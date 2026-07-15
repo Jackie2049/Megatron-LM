@@ -1487,7 +1487,9 @@ class MegatronFSDP(torch.nn.Module):
         self._replace_param_with_raw_if_needed()
         with torch.autograd.profiler.record_function("CustomFSDP.forward"):
             # Call the forward pass of the wrapped module.
-            output = self.module.forward(*inputs, **kwargs)
+            # Use self.module() instead of self.module.forward() to ensure
+            # any registered forward pre/post hooks are called (see issue #5789).
+            output = self.module(*inputs, **kwargs)
             return output
 
 
